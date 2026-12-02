@@ -1,0 +1,51 @@
+name: Publish Parlons
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - name: Verify and unpack public exercises
+        run: |
+          sha256sum -c <<'SUMS'
+          abd350b753aa3411c76c0d21804712f0fbcc7ab204e65f4823c63594a3a0dd73  m02.zip
+          91f851c37fbc50cad0d478f3b4ad86dcca8723cfb758aba3481f5d687e1d3705  m03.zip
+          64f794aea113d144b37096ef7922dbe75b492bc66737def7e8f41d7bf3043f4f  m04.zip
+          d6dd843b63b326a3f98ec91b1728a486783a17af474d6c2e4c555f5ac87ff26c  m05.zip
+          3b0843b7d69816d1a85239864e5fba2a5899807ee0db4f552d763fecee56eba4  m06.zip
+          508421f1116988b170c5ad3376303844b5d79fade313bbd02cae00a313f9ed6d  m07.zip
+          8ef68eecb40d3137d9929883c28b6ad649d9c5461c93a784db9f46277215fa9d  m08.zip
+          d3b87970a88361438f18e4582c21f1eaa2e014490c2a3697f237a2ace2a86342  m09.zip
+          71e298b21528237a5e0323dcfa32f36ec1fc9a240c4a6223c481e92fef012ba2  m10.zip
+          a4ca8ff98dd3482689bcd21f2f3a11122462dfc74e800b52e26257cc9064d66c  m11.zip
+          7f515e2baa6445584facf06a44226c68a66dfac852a282751b161ab6c6f052ae  original-audio.zip
+          7a8608a05c8ea9d08244c581c676d1a866e99a07b0ee54240f1e4ba0e650f654  public-practice.zip
+          SUMS
+          mkdir -p _site
+          for archive in public-practice.zip original-audio.zip m{02..11}.zip; do
+            unzip -oq "$archive" -d _site
+          done
+          test -s _site/index.html
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: _site
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.publish.outputs.page_url }}
+    steps:
+      - id: publish
+        uses: actions/deploy-pages@v4
